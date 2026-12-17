@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HoD Review Tracker</title>
+<meta name="claude:search" content="Review tracker for a head of department. Create a task such as Semester 1 Exam or Quiz, list grades or teachers, and mark each as pending, in progress, uploaded or reviewed. Shows progress counts, filters and a copyable summary. Similar to a checklist or task status board.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#faf6ec;--card:#fff;--ink:#14213d;--mut:#6b7280;--line:#e6dfcb;--navy:#14213d;--gold:#c9a227;--p:#9ca3af;--ip:#e08a00;--up:#2563eb;--rv:#15803d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1626;--card:#18233b;--ink:#f3ecd8;--mut:#9aa3b5;--line:#2b3957;--navy:#e9d9a0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1626;--card:#18233b;--ink:#f3ecd8;--mut:#9aa3b5;--line:#2b3957;--navy:#e9d9a0;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:18px 14px 60px}
+header{border-bottom:3px solid var(--gold);padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px}
+h1{font:400 34px 'Instrument Serif',serif;margin:0;color:var(--navy)}
+.sub{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+label{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:180px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+button.pri{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+:root[data-theme="dark"] button.pri{color:#14213d}
+button.sm{padding:4px 9px;font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{padding:7px 12px;border-radius:999px;font-size:13px}
+.tab.on{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.mono{font-family:'JetBrains Mono',monospace}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.stat{flex:1;min-width:90px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card);border-left-width:5px}
+.stat.on{outline:2px solid var(--gold)}
+.stat b{display:block;font:500 22px 'JetBrains Mono',monospace}
+.stat span{font-size:12px;color:var(--mut)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.item{display:grid;grid-template-columns:minmax(120px,1.1fr) 2fr 1.2fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.name{font-weight:600}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;font-size:12px;padding:6px 4px;background:transparent;color:var(--mut);font-weight:500}
+.seg button.on{color:#fff;font-weight:600}
+.s-pending.on{background:var(--p)}.s-progress.on{background:var(--ip)}.s-uploaded.on{background:var(--up)}.s-reviewed.on{background:var(--rv)}
+.note{padding:6px 8px;font-size:13px}
+.x{color:var(--mut);background:none;border:0;padding:4px 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+.credit{text-align:center;color:var(--mut);font-size:12px;margin-top:20px}
+@media(max-width:700px){.item{grid-template-columns:1fr auto}.item .seg,.item .note{grid-column:1/-1}}
+@media print{.noprint{display:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>Review Tracker</h1><div class="sub">English Department · who has submitted, who is still working</div></div>
+<button class="sm noprint" id="themeBtn">☾ / ☀</button></header>
+
+<div class="card noprint">
+ <div class="row">
+  <div><label>Task to review</label><input id="tname" list="tlist" placeholder="e.g. Semester 1 Exam"><datalist id="tlist"><option>Semester 1 Exam</option><option>Semester 2 Exam</option><option>Midterm Exam</option><option>Quiz</option><option>Marks Entry</option><option>Lesson Plans</option><option>Scheme of Work</option><option>Question Paper Moderation</option><option>Report Comments</option></datalist></div>
+  <div><label>Track by</label><select id="preset"><option value="grades">Grades (4–12, SAT / IGCSE / AS / A2)</option><option value="teachers">Teachers (paste names)</option><option value="custom">Custom list (paste anything)</option></select></div>
+ </div>
+ <div style="margin-top:10px"><label>Paste list — one per line or comma separated <span style="text-transform:none;font-weight:400">(leave empty for the grade list)</span></label><textarea id="paste" placeholder="Teacher names, classes, topics… anything you want to check"></textarea></div>
+ <div class="tools"><button class="pri" id="create">+ Create tracker</button></div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div id="main"></div>
+<div class="credit">Designed &amp; created by Amanullah Khan · Head of English, Al-Rowad International Schools</div>
+</div>
+
+<script>
+const GRADES=['Grade 4','Grade 5','Grade 6','Grade 7','Grade 8','Grade 9 SAT','Grade 9 IGCSE','Grade 10 SAT','Grade 10 IGCSE','Grade 11 SAT','Grade 11 AS','Grade 12 SAT','Grade 12 A2'];
+const ST=[['pending','Pending'],['progress','In Progress'],['uploaded','Uploaded'],['reviewed','Reviewed']];
+const COL={pending:'var(--p)',progress:'var(--ip)',uploaded:'var(--up)',reviewed:'var(--rv)'};
+let S={tasks:[],cur:null},filter='all';
+try{const r=localStorage.getItem('hodTracker');if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem('hodTracker',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const parse=t=>t.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
+const cur=()=>S.tasks.find(t=>t.id===S.cur);
+
+$('themeBtn').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
+
+$('create').onclick=()=>{
+ const name=$('tname').value.trim();if(!name){$('tname').focus();return}
+ const p=$('preset').value;let labels=parse($('paste').value);
+ if(!labels.length){if(p==='grades')labels=GRADES;else{$('paste').focus();return}}
+ const t={id:'t'+Date.now(),name,rows:labels.map(l=>({l,s:'pending',n:''}))};
+ S.tasks.push(t);S.cur=t.id;filter='all';$('tname').value='';$('paste').value='';save();render();
+};
+
+function setAll(s){cur().rows.forEach(r=>r.s=s);save();render()}
+function render(){
+ $('tabs').innerHTML=S.tasks.map(t=>`<button class="tab ${t.id===S.cur?'on':''}" data-id="${t.id}">${esc(t.name)}</button>`).join('');
+ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{S.cur=b.dataset.id;filter='all';save();render()});
+ const t=cur(),m=$('main');
+ if(!t){m.innerHTML='<div class="card empty">No trackers yet.<br>Type a task above, choose grades or paste names, and press Create.</div>';return}
+ const n=t.rows.length,c={};ST.forEach(([k])=>c[k]=t.rows.filter(r=>r.s===k).length);
+ const done=c.reviewed;
+ const rows=t.rows.map((r,i)=>[r,i]).filter(([r])=>filter==='all'||r.s===filter);
+ m.innerHTML=`<div class="card">
+  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+   <div><div style="font:400 26px 'Instrument Serif',serif">${esc(t.name)}</div><div class="sub mono">${done} / ${n} reviewed · ${Math.round(done/n*100)}%</div></div>
+   <div class="tools noprint" style="margin:0"><button class="sm" id="ren">Rename</button><button class="sm" id="del">Delete</button></div>
+  </div>
+  <div class="stats">
+   <div class="stat ${filter==='all'?'on':''}" data-f="all" style="border-left-color:var(--navy)"><b>${n}</b><span>All</span></div>
+   ${ST.map(([k,l])=>`<div class="stat ${filter===k?'on':''}" data-f="${k}" style="border-left-color:${COL[k]}"><b>${c[k]}</b><span>${l}</span></div>`).join('')}
+  </div>
+  <div class="bar">${ST.slice().reverse().map(([k])=>`<i style="width:${c[k]/n*100}%;background:${COL[k]}"></i>`).join('')}</div>
+  <div class="tools noprint">
+   <span class="sub" style="align-self:center">Set all:</span>
+   ${ST.map(([k,l])=>`<button class="sm" data-all="${k}">${l}</button>`).join('')}
+  </div>
+  <div style="margin-top:8px">${rows.length?rows.map(([r,i])=>`<div class="item">
+    <div class="name">${esc(r.l)}</div>
+    <div class="seg noprint">${ST.map(([k,l])=>`<button class="s-${k} ${r.s===k?'on':''}" data-i="${i}" data-s="${k}">${l}</button>`).join('')}</div>
+    <input class="note noprint" data-n="${i}" value="${esc(r.n)}" placeholder="Note…">
+    <button class="x noprint" data-d="${i}" title="Remove">✕</button>
+   </div>`).join(''):'<div class="empty">Nothing in this filter.</div>'}</div>
+  <div class="row noprint" style="margin-top:12px"><div><label>Add more to this tracker (paste)</label><textarea id="more" style="min-height:44px"></textarea></div></div>
+  <div class="tools noprint"><button class="sm" id="add">+ Add</button><button class="sm pri" id="copy">Copy summary</button><button class="sm" id="print">Print</button><button class="sm" id="exp">Export backup</button><button class="sm" id="imp">Import backup</button></div>
+  <div class="sub" id="msg" style="margin-top:6px"></div>
+ </div>`;
+ m.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{filter=e.dataset.f;render()});
+ m.querySelectorAll('[data-all]').forEach(e=>e.onclick=()=>setAll(e.dataset.all));
+ m.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{t.rows[e.dataset.i].s=e.dataset.s;save();render()});
+ m.querySelectorAll('[data-n]').forEach(e=>e.oninput=()=>{t.rows[e.dataset.n].n=e.value;save()});
+ m.querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{t.rows.splice(e.dataset.d,1);save();render()});
+ $('ren').onclick=()=>renameInline(t);
+ $('del').onclick=()=>{if($('del').dataset.sure){S.tasks=S.tasks.filter(x=>x.id!==t.id);S.cur=S.tasks[0]?.id||null;save();render()}else{$('del').dataset.sure=1;$('del').textContent='Tap again to delete'}};
+ $('add').onclick=()=>{parse($('more').value).forEach(l=>t.rows.push({l,s:'pending',n:''}));save();render()};
+ $('print').onclick=()=>{$('msg').textContent='Use the artifact Export → PDF to print this page.'};
+ $('copy').onclick=()=>copySummary(t);
+ $('exp').onclick=()=>{const j=JSON.stringify(S);navigator.clipboard.writeText(j).then(()=>$('msg').textContent='Backup copied. Paste it somewhere safe.',()=>$('msg').textContent='Copy blocked by browser.')};
+ $('imp').onclick=()=>{$('more').value='';$('more').placeholder='Paste backup text here, then press Import again';$('imp').onclick=()=>{try{const d=JSON.parse($('more').value);if(d.tasks){S=d;save();render()}}catch(e){$('msg').textContent='That is not a valid backup.'}}};
+}
+function renameInline(t){
+ const b=$('ren');const i=document.createElement('input');i.value=t.name;i.style.width='180px';b.replaceWith(i);i.focus();
+ const ok=()=>{if(i.value.trim())t.name=i.value.trim();save();render()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()};
+}
+function copySummary(t){
+ const g=k=>t.rows.filter(r=>r.s===k).map(r=>r.l+(r.n?` (${r.n})`:'')).join(', ')||'—';
+ const txt=`*${t.name}* — ${t.rows.filter(r=>r.s==='reviewed').length}/${t.rows.length} reviewed\n\n✅ Reviewed: ${g('reviewed')}\n📤 Uploaded: ${g('uploaded')}\n🟠 In progress: ${g('progress')}\n⏳ Pending: ${g('pending')}`;
+ navigator.clipboard.writeText(txt).then(()=>$('msg').textContent='Summary copied — ready to paste into WhatsApp or email.',()=>$('msg').textContent='Copy blocked by browser.');
+}
+render();
+</script>
+</body>
+</html>
