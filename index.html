@@ -52,6 +52,7 @@ button.sm{padding:4px 9px;font-size:12px}
 @media(max-width:700px){.item{grid-template-columns:1fr auto}.item .seg,.item .note{grid-column:1/-1}}
 @media print{.noprint{display:none!important}body{background:#fff;color:#000}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -126,7 +127,7 @@ function render(){
     <button class="x noprint" data-d="${i}" title="Remove">✕</button>
    </div>`).join(''):'<div class="empty">Nothing in this filter.</div>'}</div>
   <div class="row noprint" style="margin-top:12px"><div><label>Add more to this tracker (paste)</label><textarea id="more" style="min-height:44px"></textarea></div></div>
-  <div class="tools noprint"><button class="sm" id="add">+ Add</button><button class="sm pri" id="copy">Copy summary</button><button class="sm" id="print">Print</button><button class="sm" id="exp">Save .json</button><button class="sm" id="imp">Load .json</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+  <div class="tools noprint"><button class="sm" id="add">+ Add</button><button class="sm pri" id="copy">Copy WhatsApp</button><button class="sm pri" id="copyE">Copy email</button><button class="sm" id="pdf">Download PDF</button><button class="sm" id="img">Download image</button><button class="sm" id="exp">Save .json</button><button class="sm" id="imp">Load .json</button><input type="file" id="file" accept=".json,application/json" hidden></div>
   <div class="sub" id="msg" style="margin-top:6px"></div>
  </div>`;
  m.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{filter=e.dataset.f;render()});
@@ -137,8 +138,10 @@ function render(){
  $('ren').onclick=()=>renameInline(t);
  $('del').onclick=()=>{if($('del').dataset.sure){S.tasks=S.tasks.filter(x=>x.id!==t.id);S.cur=S.tasks[0]?.id||null;save();render()}else{$('del').dataset.sure=1;$('del').textContent='Tap again to delete'}};
  $('add').onclick=()=>{parse($('more').value).forEach(l=>t.rows.push({l,s:'pending',n:''}));save();render()};
- $('print').onclick=()=>{$('msg').textContent='Use the artifact Export → PDF to print this page.'};
- $('copy').onclick=()=>copySummary(t);
+ $('copy').onclick=()=>copyWhatsApp(t);
+ $('copyE').onclick=()=>copyEmail(t);
+ $('pdf').onclick=()=>savePdf(t);
+ $('img').onclick=()=>saveImage(t);
  $('exp').onclick=saveJson;
  $('imp').onclick=()=>$('file').click();
  $('file').onchange=e=>loadJson(e.target.files[0]);
@@ -188,10 +191,102 @@ function renameInline(t){
  const b=$('ren');const i=document.createElement('input');i.value=t.name;i.style.width='180px';b.replaceWith(i);i.focus();
  const ok=()=>{if(i.value.trim())t.name=i.value.trim();save();render()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()};
 }
-function copySummary(t){
- const g=k=>t.rows.filter(r=>r.s===k).map(r=>r.l+(r.n?` (${r.n})`:'')).join(', ')||'—';
- const txt=`*${t.name}* — ${t.rows.filter(r=>r.s==='reviewed'||r.s==='approved').length}/${t.rows.length} reviewed or approved\n\n🟢 Approved: ${g('approved')}\n✅ Reviewed: ${g('reviewed')}\n✏️ Edits needed: ${g('edits')}\n📤 Uploaded: ${g('uploaded')}\n🟠 In progress: ${g('progress')}\n⏳ Pending: ${g('pending')}`;
- navigator.clipboard.writeText(txt).then(()=>$('msg').textContent='Summary copied — ready to paste into WhatsApp or email.',()=>$('msg').textContent='Copy blocked by browser.');
+const IC={pending:'❌',progress:'⏳',uploaded:'✔️',reviewed:'✔️✔️',edits:'✏️',approved:'✅'};
+const LB=Object.fromEntries(ST);
+const isDone=r=>r.s==='reviewed'||r.s==='approved';
+const today=()=>new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const slug=t=>t.name.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+new Date().toISOString().slice(0,10);
+function reportText(t,bold){
+ const b=s=>bold?`*${s}*`:s;
+ const n=t.rows.length,done=t.rows.filter(isDone).length;
+ const cnt=ST.slice().reverse().map(([k,l])=>[k,l,t.rows.filter(r=>r.s===k).length]).filter(x=>x[2]);
+ const L=[`📋 ${b(t.name)}`,`📅 ${today()}`,`${done===n?'🎉':'📊'} ${done}/${n} done (reviewed or approved)`,'',cnt.map(([k,l,c])=>`${IC[k]} ${c}`).join('  ·  '),'──────────────'];
+ t.rows.forEach(r=>L.push(`${IC[r.s]} ${r.l}${r.n?' — '+r.n:''}`));
+ L.push('──────────','❌ Pending  ⏳ In progress  ✔️ Uploaded','✔️✔️ Reviewed  ✏️ Edits needed  ✅ Approved');
+ return L.join('\n');
+}
+async function copyText(txt,html){
+ const msg=$('msg');
+ try{
+  if(html&&window.ClipboardItem){
+   await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);
+  }else await navigator.clipboard.writeText(txt);
+  msg.textContent='Copied — paste it into WhatsApp or your email.';
+ }catch(e){
+  try{await navigator.clipboard.writeText(txt);msg.textContent='Copied as plain text.'}catch(e2){msg.textContent='Copy was blocked by the browser.'}
+ }
+}
+function copyWhatsApp(t){copyText(reportText(t,true))}
+function copyEmail(t){
+ const n=t.rows.length,done=t.rows.filter(isDone).length;
+ const td='padding:6px 10px;border-bottom:1px solid #d9e6e0;';
+ const rows=t.rows.map(r=>`<tr><td style="${td}font-size:18px;width:46px">${IC[r.s]}</td><td style="${td}font-weight:600">${esc(r.l)}</td><td style="${td}color:${COLH[r.s]};font-weight:600">${LB[r.s]}</td><td style="${td}color:#5a6f80">${esc(r.n)}</td></tr>`).join('');
+ const html=`<div style="font-family:Arial,sans-serif;color:#0f2a43"><h3 style="margin:0 0 4px">📋 ${esc(t.name)}</h3><div style="color:#5a6f80;margin-bottom:8px">📅 ${today()} · ${done}/${n} done (reviewed or approved)</div><table style="border-collapse:collapse;min-width:420px"><tr style="background:#e3f5ec"><th style="${td}"></th><th style="${td}text-align:left">Name</th><th style="${td}text-align:left">Status</th><th style="${td}text-align:left">Note</th></tr>${rows}</table><p style="color:#5a6f80;font-size:12px">❌ Pending · ⏳ In progress · ✔️ Uploaded · ✔️✔️ Reviewed · ✏️ Edits needed · ✅ Approved</p></div>`;
+ copyText(reportText(t,false),html);
+}
+const COLH={pending:'#6b7280',progress:'#e08a00',uploaded:'#2563eb',reviewed:'#7c3aed',edits:'#dc2626',approved:'#15803d'};
+function drawReport(t){
+ const W=900,P=40,RH=36,HH=140,CH=72,FH=54,n=t.rows.length,S=2;
+ const H=HH+CH+n*RH+FH,c=document.createElement('canvas');
+ c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.scale(S,S);
+ const F='Inter, Arial, sans-serif';
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ const g=x.createLinearGradient(0,0,W,HH);g.addColorStop(0,'#1fa57a');g.addColorStop(1,'#0f5aa6');
+ x.fillStyle=g;x.fillRect(0,0,W,HH);
+ x.fillStyle='#fff';x.textBaseline='alphabetic';
+ x.font=`600 34px ${F}`;x.fillText(fit(x,t.name,W-2*P),P,64);
+ const done=t.rows.filter(isDone).length;
+ x.font=`400 17px ${F}`;x.fillText(`${today()}  ·  ${done}/${n} done (reviewed or approved)`,P,96);
+ x.fillStyle='rgba(255,255,255,.35)';x.fillRect(P,112,W-2*P,8);x.fillStyle='#fff';x.fillRect(P,112,(W-2*P)*done/n,8);
+ const ks=ST.map(a=>a[0]),cw=(W-2*P-5*8)/6;
+ ks.forEach((k,i)=>{
+  const cx=P+i*(cw+8),cy=HH+16,c0=t.rows.filter(r=>r.s===k).length;
+  x.fillStyle=COLH[k]+'22';rr(x,cx,cy,cw,44,10);x.fill();
+  x.fillStyle=COLH[k];x.font=`600 15px ${F}`;x.textAlign='center';
+  x.fillText(`${IC[k]} ${c0}`,cx+cw/2,cy+20);
+  x.font=`500 11px ${F}`;x.fillText(LB[k],cx+cw/2,cy+37);x.textAlign='left';
+ });
+ t.rows.forEach((r,i)=>{
+  const y=HH+CH+i*RH;
+  if(i%2===0){x.fillStyle='#f1f9f5';x.fillRect(0,y,W,RH)}
+  x.fillStyle='#0f2a43';x.font=`22px ${F}`;x.fillText(IC[r.s],P,y+25);
+  x.font=`600 17px ${F}`;x.fillText(fit(x,r.l,300),P+70,y+24);
+  x.fillStyle='#5a6f80';x.font=`400 14px ${F}`;x.fillText(fit(x,r.n,220),P+390,y+23);
+  x.fillStyle=COLH[r.s];x.font=`600 14px ${F}`;x.textAlign='right';x.fillText(LB[r.s],W-P,y+23);x.textAlign='left';
+ });
+ x.fillStyle='#7a8b99';x.font=`400 12px ${F}`;x.textAlign='center';
+ x.fillText('Designed & created by Amanullah Khan · Head of English, Al-Rowad International Schools',W/2,H-20);
+ return c;
+}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function fit(x,s,w){s=String(s||'');if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
+async function saveFile(name,data){
+ if(typeof claude==='undefined'){
+  const a=document.createElement('a'),u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
+  a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);return;
+ }
+ const dl=await claude.use('downloads');
+ if(!dl)throw {code:'unavailable'};
+ await dl.save({filename:name,data});
+}
+const saveErr=e=>(e&&e.code==='declined')?'Save cancelled.':(e&&e.code==='unavailable')?'File saving is not available in this view.':'Could not save the file.';
+async function saveImage(t){
+ const msg=$('msg');
+ try{
+  const c=drawReport(t);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  await saveFile(slug(t)+'.png',blob);msg.textContent='Image saved (PNG) — easy to share on WhatsApp.';
+ }catch(e){msg.textContent=saveErr(e)}
+}
+async function savePdf(t){
+ const msg=$('msg');
+ try{
+  if(!window.jspdf){msg.textContent='PDF tool could not load (needs internet). Use Image instead.';return}
+  const c=drawReport(t),pw=595.28,ih=c.height*pw/c.width,ph=Math.max(841.89,ih);
+  const pdf=new window.jspdf.jsPDF({unit:'pt',format:[pw,ph]});
+  pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',0,0,pw,ih);
+  await saveFile(slug(t)+'.pdf',pdf.output('blob'));msg.textContent='PDF saved.';
+ }catch(e){msg.textContent=saveErr(e)}
 }
 render();
 </script>
