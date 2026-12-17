@@ -7,28 +7,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-:root{--bg:#faf6ec;--card:#fff;--ink:#14213d;--mut:#6b7280;--line:#e6dfcb;--navy:#14213d;--gold:#c9a227;--p:#9ca3af;--ip:#e08a00;--up:#2563eb;--rv:#15803d;
+:root{--bg:#e3f5ec;--card:rgba(255,255,255,.88);--ink:#0f2a43;--mut:#5a6f80;--line:#c6e3d8;--navy:#0f5aa6;--gold:#2fb386;--g1:#d8f5e3;--g2:#d3ecfa;--g3:#bcdcf7;--p:#9ca3af;--ip:#e08a00;--up:#2563eb;--rv:#15803d;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1626;--card:#18233b;--ink:#f3ecd8;--mut:#9aa3b5;--line:#2b3957;--navy:#e9d9a0;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1626;--card:#18233b;--ink:#f3ecd8;--mut:#9aa3b5;--line:#2b3957;--navy:#e9d9a0;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1f2b;--card:rgba(18,40,56,.88);--ink:#e6f4ee;--mut:#93aab8;--line:#24485c;--navy:#8ec5f5;--gold:#4fd1a1;--g1:#0b2a24;--g2:#0c2538;--g3:#0e2f4d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1f2b;--card:rgba(18,40,56,.88);--ink:#e6f4ee;--mut:#93aab8;--line:#24485c;--navy:#8ec5f5;--gold:#4fd1a1;--g1:#0b2a24;--g2:#0c2538;--g3:#0e2f4d;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+body{margin:0;min-height:100vh;background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 55%,var(--g3) 100%) fixed;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
 .wrap{max-width:1000px;margin:0 auto;padding:18px 14px 60px}
-header{border-bottom:3px solid var(--gold);padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px}
+header{border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#2fb386,#0f5aa6) 1;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px}
 h1{font:400 34px 'Instrument Serif',serif;margin:0;color:var(--navy)}
 .sub{color:var(--mut);font-size:13px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 4px 18px rgba(15,90,166,.08);backdrop-filter:blur(6px)}
 label{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 textarea{min-height:70px;resize:vertical}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:180px}
 button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
-button.pri{background:var(--navy);color:var(--bg);border-color:var(--navy)}
-:root[data-theme="dark"] button.pri{color:#14213d}
+button.pri{background:linear-gradient(135deg,#1fa57a,#0f5aa6);color:#fff;border-color:transparent}
+
 button.sm{padding:4px 9px;font-size:12px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .tab{padding:7px 12px;border-radius:999px;font-size:13px}
-.tab.on{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.tab.on{background:linear-gradient(135deg,#1fa57a,#0f5aa6);color:#fff;border-color:transparent}
 .mono{font-family:'JetBrains Mono',monospace}
 .stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .stat{flex:1;min-width:90px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card);border-left-width:5px}
@@ -124,7 +124,7 @@ function render(){
     <button class="x noprint" data-d="${i}" title="Remove">✕</button>
    </div>`).join(''):'<div class="empty">Nothing in this filter.</div>'}</div>
   <div class="row noprint" style="margin-top:12px"><div><label>Add more to this tracker (paste)</label><textarea id="more" style="min-height:44px"></textarea></div></div>
-  <div class="tools noprint"><button class="sm" id="add">+ Add</button><button class="sm pri" id="copy">Copy summary</button><button class="sm" id="print">Print</button><button class="sm" id="exp">Export backup</button><button class="sm" id="imp">Import backup</button></div>
+  <div class="tools noprint"><button class="sm" id="add">+ Add</button><button class="sm pri" id="copy">Copy summary</button><button class="sm" id="print">Print</button><button class="sm" id="exp">Save .json</button><button class="sm" id="imp">Load .json</button><input type="file" id="file" accept=".json,application/json" hidden></div>
   <div class="sub" id="msg" style="margin-top:6px"></div>
  </div>`;
  m.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{filter=e.dataset.f;render()});
@@ -137,8 +137,50 @@ function render(){
  $('add').onclick=()=>{parse($('more').value).forEach(l=>t.rows.push({l,s:'pending',n:''}));save();render()};
  $('print').onclick=()=>{$('msg').textContent='Use the artifact Export → PDF to print this page.'};
  $('copy').onclick=()=>copySummary(t);
- $('exp').onclick=()=>{const j=JSON.stringify(S);navigator.clipboard.writeText(j).then(()=>$('msg').textContent='Backup copied. Paste it somewhere safe.',()=>$('msg').textContent='Copy blocked by browser.')};
- $('imp').onclick=()=>{$('more').value='';$('more').placeholder='Paste backup text here, then press Import again';$('imp').onclick=()=>{try{const d=JSON.parse($('more').value);if(d.tasks){S=d;save();render()}}catch(e){$('msg').textContent='That is not a valid backup.'}}};
+ $('exp').onclick=saveJson;
+ $('imp').onclick=()=>$('file').click();
+ $('file').onchange=e=>loadJson(e.target.files[0]);
+}
+async function saveJson(){
+ const msg=$('msg');
+ const d=new Date().toISOString().slice(0,10);
+ if(typeof claude==='undefined'){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
+  a.download='review-tracker-'+d+'.json';a.click();
+  msg.textContent='Saved as .json (all trackers).';return;
+ }
+ try{
+  const dl=await claude.use('downloads');
+  if(!dl){msg.textContent='File saving is not available here. Your data is still kept in this browser.';return}
+  await dl.save({filename:'review-tracker-'+d+'.json',data:JSON.stringify(S,null,2)});
+  msg.textContent='Saved as .json (all trackers).';
+ }catch(e){msg.textContent=(e&&e.code==='declined')?'Save cancelled.':'Could not save the file.'}
+}
+function loadJson(f){
+ if(!f)return;
+ const msg=$('msg'),r=new FileReader();
+ r.onload=()=>{
+  try{
+   const d=JSON.parse(r.result);
+   const list=Array.isArray(d.tasks)?d.tasks:(d.name&&Array.isArray(d.rows)?[d]:null);
+   if(!list)throw 0;
+   let n=0;
+   list.forEach(t=>{
+    if(!t||!t.name||!Array.isArray(t.rows))return;
+    const rows=t.rows.map(x=>({l:String(x.l||''),s:ST.some(a=>a[0]===x.s)?x.s:'pending',n:String(x.n||'')})).filter(x=>x.l);
+    const id=t.id||('t'+Date.now()+n);
+    const i=S.tasks.findIndex(x=>x.id===id);
+    const nt={id,name:String(t.name),rows};
+    if(i>=0)S.tasks[i]=nt;else S.tasks.push(nt);
+    S.cur=id;n++;
+   });
+   if(!n)throw 0;
+   save();render();
+   $('msg').textContent='Loaded '+n+' tracker'+(n>1?'s':'')+' from file.';
+  }catch(e){msg.textContent='That file is not a valid tracker .json.'}
+ };
+ r.readAsText(f);
 }
 function renameInline(t){
  const b=$('ren');const i=document.createElement('input');i.value=t.name;i.style.width='180px';b.replaceWith(i);i.focus();
