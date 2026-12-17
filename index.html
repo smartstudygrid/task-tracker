@@ -61,9 +61,9 @@ button.sm{padding:4px 9px;font-size:12px}
 <div class="card noprint">
  <div class="row">
   <div><label>Task to review</label><input id="tname" list="tlist" placeholder="e.g. Semester 1 Exam"><datalist id="tlist"><option>Semester 1 Exam</option><option>Semester 2 Exam</option><option>Midterm Exam</option><option>Quiz</option><option>Marks Entry</option><option>Lesson Plans</option><option>Scheme of Work</option><option>Question Paper Moderation</option><option>Report Comments</option></datalist></div>
-  <div><label>Track by</label><select id="preset"><option value="grades">Grades (4–12, SAT / IGCSE / AS / A2)</option><option value="teachers">Teachers (paste names)</option><option value="custom">Custom list (paste anything)</option></select></div>
+  <div><label>Track by</label><select id="preset"><option value="grades">Grades (4–12, SAT / IGCSE / AS / A2)</option><option value="leaders">Grade Level Leaders (built-in list)</option><option value="teachers">Teachers (built-in list of 27)</option><option value="custom">Custom list (paste anything)</option></select></div>
  </div>
- <div style="margin-top:10px"><label>Paste list — one per line or comma separated <span style="text-transform:none;font-weight:400">(leave empty for the grade list)</span></label><textarea id="paste" placeholder="Teacher names, classes, topics… anything you want to check"></textarea></div>
+ <div style="margin-top:10px"><label>Paste list — one per line or comma separated <span style="text-transform:none;font-weight:400">(leave empty to use the built-in grade or teacher list)</span></label><textarea id="paste" placeholder="Teacher names, classes, topics… anything you want to check"></textarea></div>
  <div class="tools"><button class="pri" id="create">+ Create tracker</button></div>
 </div>
 
@@ -74,6 +74,8 @@ button.sm{padding:4px 9px;font-size:12px}
 
 <script>
 const GRADES=['Grade 4','Grade 5','Grade 6','Grade 7','Grade 8','Grade 9 SAT','Grade 9 IGCSE','Grade 10 SAT','Grade 10 IGCSE','Grade 11 SAT','Grade 11 AS','Grade 12 SAT','Grade 12 A2'];
+const TEACHERS=['Amanullah Khan','Ahmed Elsaid Ibrahim','Farhat Ali Elmoursy','Jameel Haider','Mahmoud Nagah Gadou','Mohamed Hussein Jama','Mujeeb Shahzad Abdulmajeed','Nur Abdulkadir Ali','Sadique Muncey','Shakeeb Wael Saad','Yagh Yaa Abrahams','Ahmed Barakat','Ahmed Ali Abdurrahman','Amro Hassanain','Iheb Beni Alhabib Azouaoui','Mahmoud Ibrahim','Mohammad Hamdi Qarqaz','Saeed Ahmad Rehmat','Abul Hassan Hannan','Manzoor Ahmed Hassan','Abdulrahman Nasr','Ahmed Abubkr Alseddeek','Kamel Sadek Elolimy','Karim Gameel Salama','Mohammed Sobhy Saifeldeen','Syed Muhammad Sajid Siraj','Sadiqullah Sharief'];
+const LEADERS=['Grade 4 · Mahmoud Nagah Gadou','Grade 5 · Mohamed Hussein Jama','Grade 6 · Shakeeb Wael Saad','Grade 7 · Ahmed Ali Abdurrahman','Grade 8 · Saeed Ahmad Rehmat','Grade 9 SAT · Mohammad Hamdi Qarqaz','Grade 9 IG · Manzoor Ahmed Hassan','Grade 10 SAT · Mohammed Sobhy Saifeldeen','Grade 10 IG · Amanullah Khan','Grade 10 FLE · Abul Hassan Hannan','Grade 11 SAT · Kamel Sadek Elolimy','Grade 11 AS · Abul Hassan Hannan','Grade 12 SAT · Ahmed Abubkr Alseddeek','Grade 12 A2 · Syed Sajid Siraj'];
 const ST=[['pending','Pending'],['progress','In Progress'],['uploaded','Uploaded'],['reviewed','Reviewed']];
 const COL={pending:'var(--p)',progress:'var(--ip)',uploaded:'var(--up)',reviewed:'var(--rv)'};
 let S={tasks:[],cur:null},filter='all';
@@ -89,7 +91,7 @@ $('themeBtn').onclick=()=>{const r=document.documentElement;const dark=r.dataset
 $('create').onclick=()=>{
  const name=$('tname').value.trim();if(!name){$('tname').focus();return}
  const p=$('preset').value;let labels=parse($('paste').value);
- if(!labels.length){if(p==='grades')labels=GRADES;else{$('paste').focus();return}}
+ if(!labels.length){if(p==='grades')labels=GRADES;else if(p==='teachers')labels=TEACHERS;else if(p==='leaders')labels=LEADERS;else{$('paste').focus();return}}
  const t={id:'t'+Date.now(),name,rows:labels.map(l=>({l,s:'pending',n:''}))};
  S.tasks.push(t);S.cur=t.id;filter='all';$('tname').value='';$('paste').value='';save();render();
 };
